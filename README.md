@@ -11,6 +11,21 @@ pipx install wtyt
 pip install wtyt
 ```
 
+## Configuration
+
+`~/.wtyt.json`:
+
+```json
+{
+    "yamtrack_url": "http://yamtrack.example.com",
+    "rustypaste_url": "http://rustypaste.example.com"
+}
+```
+
+The rustypaste auth token is read from the `rustypaste` entry in [rbw](https://github.com/doy/rbw).
+Thumbnails and the RSS list are uploaded to rustypaste without an expiry, so leave `default_expiry` unset in the
+rustypaste config, or they will disappear from Yamtrack.
+
 ## Usage
 
 Huginn scenario:
