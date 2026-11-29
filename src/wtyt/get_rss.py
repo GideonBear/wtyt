@@ -1,11 +1,8 @@
 from __future__ import annotations
 
 import json
-import subprocess
 
-import requests
-
-from wtyt import config, yamtrack
+from wtyt import config, rustypaste, yamtrack
 from wtyt.notes import parse_notes
 from wtyt.yamtrack import MediaType, Source, Status
 
@@ -24,20 +21,6 @@ def main() -> int:
     ]
     contents = json.dumps({"urls": urls})
 
-    filename = "comics-rss.txt"
-    auth = (
-        subprocess
-        .run(("rbw", "get", "rustypaste"), stdout=subprocess.PIPE, check=True)
-        .stdout.decode()
-        .strip()
-    )
-    requests.delete(
-        f"{config.rustypaste_url}/{filename}", headers={"Authorization": auth}
-    )
-    requests.post(
-        config.rustypaste_url,
-        headers={"Authorization": auth, "filename": filename},
-        files={"file": contents},
-    )
+    rustypaste.put("comics-rss.txt", contents)
 
     return 0

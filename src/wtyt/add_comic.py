@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
 from argparse import ArgumentParser
 
-from wtyt import config, yamtrack
+from wtyt import config, rustypaste, yamtrack
 from wtyt.notes import make_notes
 from wtyt.webtoon import Comic, ComicId
 from wtyt.yamtrack import MediaType, Status
@@ -51,14 +50,7 @@ def main() -> int:
 
     comic = Comic.get(ComicId.from_link(args.link))
 
-    catbox_hash = (
-        subprocess
-        .run(("rbw", "get", "catbox hash"), check=True, stdout=subprocess.PIPE)
-        .stdout.decode()
-        .strip()
-    )
-
-    image_url = comic.store_thumb(catbox_hash)
+    image_url = rustypaste.put(f"wtyt-thumb-{comic.no.slug}.png", comic.thumb())
     if args.image:
         print(image_url)
         return 0

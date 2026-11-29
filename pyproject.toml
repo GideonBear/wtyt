@@ -21,7 +21,6 @@ classifiers = [
 ]
 dependencies = [
     "browser-cookie3>=0.20.1",
-    "catbox-api>=1.3",
     "requests>=2.33.1",
     "webtoon-api>=0.1",
 ]

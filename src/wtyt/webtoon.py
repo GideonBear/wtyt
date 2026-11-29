@@ -9,9 +9,6 @@ from typing import TYPE_CHECKING, Self, TypedDict
 import requests
 
 # TODO(GideonBear): contribute upstream  # ruff:ignore[line-contains-todo]
-from catbox_api import catboxAPI  # type: ignore[import-not-found]
-
-# TODO(GideonBear): contribute upstream  # ruff:ignore[line-contains-todo]
 from webtoon_api import WebtoonApi  # type: ignore[import-not-found]
 
 
@@ -37,6 +34,10 @@ class ComicId(ABC):
             Canvas if link.split("/", maxsplit=5)[4] == "canvas" else Original
         )
         return typ(int(link.rsplit("=", 1)[1]))
+
+    @property
+    def slug(self) -> str:
+        return f"{type(self).__name__.lower()}-{self.no}"
 
 
 class Original(ComicId):
@@ -72,7 +73,7 @@ class Comic:
     def title(self) -> str:
         return html.unescape(self._data["title"])
 
-    def store_thumb(self, catbox_hash: str) -> str:
+    def thumb(self) -> bytes:
         with requests.get(
             urllib.parse.urljoin(
                 "https://webtoon-phinf.pstatic.net", self._data["thumbnail"]
@@ -81,14 +82,9 @@ class Comic:
                 "Referer": "http://m.webtoons.com/",
                 "User-Agent": "nApps (Android 13; linewebtoon; 2.12.2)",
             },
-            stream=True,
         ) as r:
             r.raise_for_status()
-            file_id = catboxAPI(catbox_hash).upload_file("img.png", r.raw)
-            if " " in file_id or not file_id.endswith(".png"):
-                msg = f"Catbox upload likely failed. Got ID: {file_id}"
-                raise Exception(msg)  # ruff:ignore[raise-vanilla-class]
-        return f"https://files.catbox.moe/{file_id}"
+            return r.content
 
     @property
     def link(self) -> str:
