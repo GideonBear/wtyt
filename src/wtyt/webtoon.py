@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import mimetypes
 import urllib.parse
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -73,7 +74,7 @@ class Comic:
     def title(self) -> str:
         return html.unescape(self._data["title"])
 
-    def thumb(self) -> bytes:
+    def thumb(self) -> tuple[bytes, str]:
         with requests.get(
             urllib.parse.urljoin(
                 "https://webtoon-phinf.pstatic.net", self._data["thumbnail"]
@@ -84,7 +85,12 @@ class Comic:
             },
         ) as r:
             r.raise_for_status()
-            return r.content
+            content_type = r.headers["Content-Type"].split(";")[0]
+            ext = mimetypes.guess_extension(content_type)
+            if ext is None:
+                msg = f"Unknown thumbnail Content-Type: {content_type}"
+                raise ValueError(msg)
+            return r.content, ext
 
     @property
     def link(self) -> str:

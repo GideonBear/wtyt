@@ -50,7 +50,8 @@ def main() -> int:
 
     comic = Comic.get(ComicId.from_link(args.link))
 
-    image_url = rustypaste.put(f"wtyt-thumb-{comic.no.slug}.png", comic.thumb())
+    thumb, ext = comic.thumb()
+    image_url = rustypaste.put(f"wtyt-thumb-{comic.no.slug}{ext}", thumb)
     if args.image:
         print(image_url)
         return 0
