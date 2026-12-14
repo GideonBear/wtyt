@@ -122,7 +122,9 @@ repos:
         pass_filenames: false # Check all files to be thorough
         args: [.] # Removes default `--ignore-missing-imports`
         additional_dependencies:
-          - types-requests
+          - browser-cookie3==0.20.1
+          - requests==2.34.2
+          - webtoon-api==0.1.0
 
   - repo: https://github.com/tox-dev/pyproject-fmt
     rev: v2.31.4
