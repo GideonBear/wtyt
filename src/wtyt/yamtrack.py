@@ -69,7 +69,7 @@ class Api:
         match = re.search(r'name="csrfmiddlewaretoken" value="([a-zA-Z0-9]+)"', r.text)
         if match is None:
             msg = "Couldn't find csrf token, are you logged in?"
-            raise Exception(msg)  # ruff:ignore[raise-vanilla-class]
+            raise Exception(msg)  # ruff:ignore[raise-exception-or-base-exception]
         return match.group(1)
 
     def create(
@@ -98,7 +98,7 @@ class Api:
         r = self.session.post(url, data=data)
         if "added successfully" not in r.text:
             msg = f"Possibly failed to add to yamtrack. Response:\n{r.text}"
-            raise Exception(msg)  # ruff:ignore[raise-vanilla-class]
+            raise Exception(msg)  # ruff:ignore[raise-exception-or-base-exception]
         r.raise_for_status()
 
     def export(self) -> Iterator[ExportRow]:
