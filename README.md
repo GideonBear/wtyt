@@ -1,5 +1,7 @@
 # wtyt
 
+*Pronounced wuh-te yuh-te*
+
 ## Installation
 
 ```bash
