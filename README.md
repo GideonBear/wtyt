@@ -20,9 +20,13 @@ pip install wtyt
 ```json
 {
     "yamtrack_url": "http://yamtrack.example.com",
-    "rustypaste_url": "http://rustypaste.example.com"
+    "rustypaste_url": "http://rustypaste.example.com",
+    "ignored_feeds": []
 }
 ```
+
+`wtyt-get-rss` leaves feeds that fail to fetch out of the RSS list and warns about them. Add a feed to the optional
+`ignored_feeds` to silence that warning; you get a warning instead once it works again.
 
 The rustypaste auth token is read from the `rustypaste` entry in [rbw](https://github.com/doy/rbw).
 Thumbnails and the RSS list are uploaded to rustypaste without an expiry, so leave `default_expiry` unset in the

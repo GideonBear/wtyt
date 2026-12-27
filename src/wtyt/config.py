@@ -20,6 +20,7 @@ with path.open() as file:
 
 yamtrack_url = data.pop("yamtrack_url")
 rustypaste_url = data.pop("rustypaste_url")
+ignored_feeds: list[str] = data.pop("ignored_feeds", [])
 
 
 if data:
