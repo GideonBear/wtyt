@@ -44,13 +44,14 @@ repos:
         args: [--pytest-test-first]
 
   - repo: https://github.com/GideonBear/pre-commit-hooks
-    rev: v3.0.0
+    rev: v4.0.0
     hooks:
       # General
       - id: pre-commit-ci-skip
       # Gha
       - id: gha-pin
       # Python
+      - id: typecheck-group
       - id: pre-commit-additional-dependencies
       # General - post
       - id: pre-commit-config-fmt
@@ -122,7 +123,10 @@ repos:
         pass_filenames: false # Check all files to be thorough
         args: [.] # Removes default `--ignore-missing-imports`
         additional_dependencies:
-          - types-requests
+          - browser-cookie3==0.20.1
+          - requests==2.34.2
+          - webtoon-api==0.1.0
+          - pytest==9.2.0
 
   - repo: https://github.com/tox-dev/pyproject-fmt
     rev: v2.31.3
