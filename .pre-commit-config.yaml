@@ -44,7 +44,7 @@ repos:
         args: [--pytest-test-first]
 
   - repo: https://github.com/GideonBear/pre-commit-hooks
-    rev: v4.1.0
+    rev: v5.0.0
     hooks:
       # General
       - id: pre-commit-ci-skip
@@ -124,7 +124,6 @@ repos:
         args: [.] # Removes default `--ignore-missing-imports`
         additional_dependencies:
           - requests==2.34.2
-          - pytest==9.2.0
 
   - repo: https://github.com/tox-dev/pyproject-fmt
     rev: v2.31.3
