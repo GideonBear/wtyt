@@ -8,14 +8,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self, TypedDict
 
 import requests
-
-# TODO(GideonBear): contribute upstream  # ruff:ignore[line-contains-todo]
-from webtoon_api import WebtoonApi  # type: ignore[import-not-found]
+from webtoon_api import WebtoonApi
 
 
 if TYPE_CHECKING:
-    # TODO(GideonBear): contribute upstream  # ruff:ignore[line-contains-todo]
-    from webtoon_api.webtoon_api import WebtoonApiCall  # type: ignore[import-not-found]
+    from webtoon_api.webtoon_api import WebtoonApiCall
 
 
 wtapi = WebtoonApi()

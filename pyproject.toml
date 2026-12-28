@@ -110,4 +110,8 @@ strict = true  # All strict checks are already listed here, only here for future
 show_error_context = true
 pretty = true
 warn_unused_configs = true
+# TODO(GideonBear): contribute stubs upstream
+overrides = [
+    { module = [ "browser_cookie3.*", "webtoon_api.*" ], ignore_missing_imports = true },
+]
 show_error_codes = true

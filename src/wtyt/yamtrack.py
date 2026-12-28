@@ -10,8 +10,7 @@ from enum import Enum
 from functools import cache
 from typing import TYPE_CHECKING, Self
 
-# TODO(GideonBear): contribute upstream  # ruff:ignore[line-contains-todo]
-import browser_cookie3  # type: ignore[import-not-found]
+import browser_cookie3
 from requests import Session
 
 
