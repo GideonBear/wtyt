@@ -1,21 +1,32 @@
 from __future__ import annotations
 
-import csv
-import re
+import functools
+import subprocess
 import urllib.parse
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from enum import Enum
-from functools import cache
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Self, TypedDict
 
-import browser_cookie3
 from requests import Session
 
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+
+MAX_RESULT_LIMIT = 200
+
+
+@functools.cache
+def _auth() -> str:
+    return (
+        subprocess
+        .run(("rbw", "get", "Yamtrack API token"), stdout=subprocess.PIPE, check=True)
+        .stdout.decode()
+        .strip()
+    )
 
 
 class MediaType(Enum):
@@ -32,44 +43,70 @@ class MediaType(Enum):
 
 
 class Status(Enum):
-    Completed = "Completed"
-    InProgress = "In progress"
-    Planning = "Planning"
-    Paused = "Paused"
-    Dropped = "Dropped"
+    Planning = 0
+    InProgress = 1
+    Paused = 2
+    Completed = 3
+    Dropped = 4
 
 
 class Source(Enum):
     Tmdb = "tmdb"
     Mal = "mal"
+    Anilist = "anilist"
     Mangaupdates = "mangaupdates"
     Igdb = "igdb"
     Openlibrary = "openlibrary"
     Hardcover = "hardcover"
     Comicvine = "comicvine"
+    Bgg = "bgg"
     Manual = "manual"
 
 
-class Api:
-    def __init__(self, url: str) -> None:
-        self.url = url
-        self.session = Session()
-        self.session.cookies.update(
-            browser_cookie3.chrome(
-                domain_name=url.split("/")[2].split(":", maxsplit=1)[0]
-            )
-        )
+class ItemJson(TypedDict):
+    media_id: str
+    source: str
+    media_type: str
+    title: str
+    image: str
+    season_number: int | None
+    episode_number: int | None
 
-    @cache  # ruff:ignore[cached-instance-method]
-    def get_csrf(self) -> str:
-        url = urllib.parse.urljoin(self.url, "create")
-        r = self.session.get(url)
-        r.raise_for_status()
-        match = re.search(r'name="csrfmiddlewaretoken" value="([a-zA-Z0-9]+)"', r.text)
-        if match is None:
-            msg = "Couldn't find csrf token, are you logged in?"
-            raise Exception(msg)  # ruff:ignore[raise-exception-or-base-exception]
-        return match.group(1)
+
+class MediaJson(TypedDict):
+    item: ItemJson
+    score: float | None
+    status: int | None
+    notes: str | None
+    start_date: str | None
+    end_date: str | None
+    progress: int | None
+    created_at: str | None
+    progressed_at: str | None
+
+
+class PaginationJson(TypedDict):
+    total: int
+    limit: int
+    offset: int
+    next: str | None
+    previous: str | None
+
+
+class PaginatedMediaJson(TypedDict):
+    pagination: PaginationJson
+    results: list[MediaJson]
+
+
+class Api:
+    def __init__(self, url: str, token: str | None = None) -> None:
+        self.url = url.rstrip("/") + "/"
+        self._token = token
+        self.session = Session()
+
+    def _headers(self) -> dict[str, str]:
+        token = _auth() if self._token is None else self._token
+        return {"Authorization": f"Bearer {token}"}
 
     def create(
         self,
@@ -79,40 +116,48 @@ class Api:
         status: Status,
         notes: str | None = None,
     ) -> None:
-        url = urllib.parse.urljoin(self.url, "create")
+        url = urllib.parse.urljoin(self.url, f"api/v1/media/{media_type.value}/")
         data: dict[str, str | int] = {
-            "csrfmiddlewaretoken": self.get_csrf(),
-            "media_type": media_type.value,
+            "source": Source.Manual.value,
             "title": title,
             "image": image_url,
             "status": status.value,
-            "notes": notes or "",
-            "season_number": 1,
-            "episode_number": 1,
-            "score": "",
-            "progress": 0,
-            "start_date": "",
-            "end_date": "",
         }
-        r = self.session.post(url, data=data)
-        if "added successfully" not in r.text:
-            msg = f"Possibly failed to add to yamtrack. Response:\n{r.text}"
-            raise Exception(msg)  # ruff:ignore[raise-exception-or-base-exception]
+        if notes:
+            data["notes"] = notes
+        r = self.session.post(url, json=data, headers=self._headers())
         r.raise_for_status()
 
-    def export(self) -> Iterator[ExportRow]:
-        url = urllib.parse.urljoin(
-            self.url, f"export/csv?csrfmiddlewaretoken={self.get_csrf()}"
+    def media(
+        self,
+        media_type: MediaType | None = None,
+        *,
+        status: Status | None = None,
+    ) -> Iterator[Media]:
+        path = (
+            "api/v1/media/"
+            if media_type is None
+            else f"api/v1/media/{media_type.value}/"
         )
-        r = self.session.get(url)
-        r.raise_for_status()
-        reader = csv.reader(r.text.splitlines(keepends=True))
-        next(reader)  # header
-        return map(ExportRow.from_row, reader)
+        url = urllib.parse.urljoin(self.url, path)
+        offset = 0
+        while True:
+            params: dict[str, int] = {"limit": MAX_RESULT_LIMIT, "offset": offset}
+            if status is not None:
+                params["status"] = status.value
+            r = self.session.get(url, params=params, headers=self._headers())
+            r.raise_for_status()
+            data: PaginatedMediaJson = r.json()
+            results = data["results"]
+            for entry in results:
+                yield Media.from_json(entry)
+            offset += len(results)
+            if not results or offset >= data["pagination"]["total"]:
+                break
 
 
 @dataclass
-class ExportRow:
+class Media:
     media_id: str
     source: Source
     media_type: MediaType
@@ -125,44 +170,34 @@ class ExportRow:
     notes: str
     start_date: datetime | None
     end_date: datetime | None
-    progress: str
-    created_at: datetime
+    progress: int | None
+    created_at: datetime | None
     progressed_at: datetime | None
 
     @classmethod
-    def from_row(cls, row: list[str]) -> Self:
-        (
-            media_id,
-            source,
-            media_type,
-            title,
-            image,
-            season_number,
-            episode_number,
-            score,
-            status,
-            notes,
-            start_date,
-            end_date,
-            progress,
-            created_at,
-            progressed_at,
-        ) = row
+    def from_json(cls, data: MediaJson) -> Self:
+        item = data["item"]
+        score = data["score"]
+        status = data["status"]
+        start_date = data["start_date"]
+        end_date = data["end_date"]
+        created_at = data["created_at"]
+        progressed_at = data["progressed_at"]
         return cls(
-            media_id=media_id,
-            source=Source(source),
-            media_type=MediaType(media_type),
-            title=title,
-            image=image,
-            season_number=int(season_number) if season_number else None,
-            episode_number=int(episode_number) if episode_number else None,
-            score=Decimal(score) if score else None,
-            status=Status(status) if status else None,
-            notes=notes,
+            media_id=item["media_id"],
+            source=Source(item["source"]),
+            media_type=MediaType(item["media_type"]),
+            title=item["title"],
+            image=item["image"],
+            season_number=item.get("season_number"),
+            episode_number=item.get("episode_number"),
+            score=Decimal(str(score)) if score is not None else None,
+            status=Status(status) if status is not None else None,
+            notes=data["notes"] or "",
             start_date=datetime.fromisoformat(start_date) if start_date else None,
             end_date=datetime.fromisoformat(end_date) if end_date else None,
-            progress=progress,
-            created_at=datetime.fromisoformat(created_at),
+            progress=data["progress"],
+            created_at=datetime.fromisoformat(created_at) if created_at else None,
             progressed_at=datetime.fromisoformat(progressed_at)
             if progressed_at
             else None,

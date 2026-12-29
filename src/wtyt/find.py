@@ -66,9 +66,8 @@ def main() -> int:
 
     urls = [
         note_data["link"]
-        for x in ytapi.export()
+        for x in ytapi.media(MediaType.Comic)
         if x.source == Source.Manual
-        and x.media_type == MediaType.Comic
         and (not args.status or x.status in args.status)
         and (note_data := parse_notes(x.notes)) is not None
     ]

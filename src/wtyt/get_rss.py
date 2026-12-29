@@ -23,13 +23,8 @@ def fetch_error(url: str) -> str | None:
 def main() -> int:
     urls = []
     feeds = set()
-    for x in ytapi.export():
-        if (
-            x.source != Source.Manual
-            or x.media_type != MediaType.Comic
-            or x.status != Status.Completed
-            or (note_data := parse_notes(x.notes)) is None
-        ):
+    for x in ytapi.media(MediaType.Comic, status=Status.Completed):
+        if x.source != Source.Manual or (note_data := parse_notes(x.notes)) is None:
             continue
         url = note_data["rss"]
         feeds.add(url)

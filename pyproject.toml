@@ -20,7 +20,6 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "browser-cookie3>=0.20.1",
     "requests>=2.33.1",
     "webtoon-api>=0.1",
 ]
@@ -111,6 +110,6 @@ show_error_context = true
 pretty = true
 warn_unused_configs = true
 overrides = [
-    { module = [ "browser_cookie3.*", "webtoon_api.*" ], ignore_missing_imports = true },
+    { module = [ "webtoon_api.*" ], ignore_missing_imports = true },
 ]
 show_error_codes = true
