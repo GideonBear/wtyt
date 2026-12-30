@@ -98,6 +98,23 @@ class PaginatedMediaJson(TypedDict):
     results: list[MediaJson]
 
 
+class HistoryJson(TypedDict):
+    consumption_id: int
+    created: str | None
+    score: float | None
+    progress: int | None
+    progressed_at: str | None
+    status: int | None
+    start_date: str | None
+    end_date: str | None
+    notes: str | None
+
+
+class PaginatedHistoryJson(TypedDict):
+    pagination: PaginationJson
+    results: list[HistoryJson]
+
+
 class Api:
     def __init__(self, url: str, token: str | None = None) -> None:
         self.url = url.rstrip("/") + "/"
@@ -155,6 +172,29 @@ class Api:
             if not results or offset >= data["pagination"]["total"]:
                 break
 
+    def history(
+        self,
+        media_type: MediaType,
+        source: Source,
+        media_id: str,
+    ) -> Iterator[History]:
+        url = urllib.parse.urljoin(
+            self.url,
+            f"api/v1/media/{media_type.value}/{source.value}/{media_id}/history/",
+        )
+        offset = 0
+        while True:
+            params = {"limit": MAX_RESULT_LIMIT, "offset": offset}
+            r = self.session.get(url, params=params, headers=self._headers())
+            r.raise_for_status()
+            data: PaginatedHistoryJson = r.json()
+            results = data["results"]
+            for entry in results:
+                yield History.from_json(entry)
+            offset += len(results)
+            if not results or offset >= data["pagination"]["total"]:
+                break
+
 
 @dataclass
 class Media:
@@ -198,6 +238,41 @@ class Media:
             end_date=datetime.fromisoformat(end_date) if end_date else None,
             progress=data["progress"],
             created_at=datetime.fromisoformat(created_at) if created_at else None,
+            progressed_at=datetime.fromisoformat(progressed_at)
+            if progressed_at
+            else None,
+        )
+
+
+@dataclass
+class History:
+    consumption_id: int
+    created_at: datetime | None
+    score: Decimal | None
+    status: Status | None
+    notes: str
+    start_date: datetime | None
+    end_date: datetime | None
+    progress: int | None
+    progressed_at: datetime | None
+
+    @classmethod
+    def from_json(cls, data: HistoryJson) -> Self:
+        score = data["score"]
+        status = data["status"]
+        start_date = data["start_date"]
+        end_date = data["end_date"]
+        created_at = data["created"]
+        progressed_at = data["progressed_at"]
+        return cls(
+            consumption_id=data["consumption_id"],
+            created_at=datetime.fromisoformat(created_at) if created_at else None,
+            score=Decimal(str(score)) if score is not None else None,
+            status=Status(status) if status is not None else None,
+            notes=data["notes"] or "",
+            start_date=datetime.fromisoformat(start_date) if start_date else None,
+            end_date=datetime.fromisoformat(end_date) if end_date else None,
+            progress=data["progress"],
             progressed_at=datetime.fromisoformat(progressed_at)
             if progressed_at
             else None,

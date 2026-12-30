@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock
 
-from wtyt.yamtrack import Api, Media, MediaType, Source, Status
+from wtyt.yamtrack import Api, History, Media, MediaType, Source, Status
 
 
 def make_api(url: str = "https://yamtrack.example.com") -> Api:
@@ -180,3 +180,74 @@ def test_media_paginates_and_parses() -> None:
         "params": {"limit": 200, "offset": 1, "status": 3},
         "headers": {"Authorization": "Bearer test-token"},
     }
+
+
+def test_history_paginates_and_parses() -> None:
+    page = {
+        "pagination": {
+            "total": 2,
+            "limit": 200,
+            "offset": 0,
+            "next": None,
+            "previous": None,
+        },
+        "results": [
+            {
+                "consumption_id": 2,
+                "created": "2026-03-19T10:31:55Z",
+                "score": None,
+                "progress": 5,
+                "progressed_at": None,
+                "status": 1,
+                "start_date": None,
+                "end_date": None,
+                "notes": None,
+            },
+            {
+                "consumption_id": 1,
+                "created": "2026-01-15T15:33:03Z",
+                "score": 9.0,
+                "progress": 20,
+                "progressed_at": None,
+                "status": 3,
+                "start_date": None,
+                "end_date": None,
+                "notes": "original notes",
+            },
+        ],
+    }
+
+    api = make_api()
+    api.session.get = MagicMock(return_value=make_response(page))
+
+    entries = list(api.history(MediaType.Comic, Source.Manual, "42"))
+
+    assert entries == [
+        History(
+            consumption_id=2,
+            created_at=datetime(2026, 3, 19, 10, 31, 55, tzinfo=UTC),
+            score=None,
+            status=Status.InProgress,
+            notes="",
+            start_date=None,
+            end_date=None,
+            progress=5,
+            progressed_at=None,
+        ),
+        History(
+            consumption_id=1,
+            created_at=datetime(2026, 1, 15, 15, 33, 3, tzinfo=UTC),
+            score=Decimal("9.0"),
+            status=Status.Completed,
+            notes="original notes",
+            start_date=None,
+            end_date=None,
+            progress=20,
+            progressed_at=None,
+        ),
+    ]
+    api.session.get.assert_called_once_with(
+        "https://yamtrack.example.com/api/v1/media/comic/manual/42/history/",
+        params={"limit": 200, "offset": 0},
+        headers={"Authorization": "Bearer test-token"},
+    )

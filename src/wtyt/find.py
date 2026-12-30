@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 from typing import TYPE_CHECKING
 
 from wtyt import config, yamtrack
-from wtyt.notes import parse_notes
+from wtyt.notes import comic_notes
 from wtyt.webtoon import Canvas, ComicId, Original
 from wtyt.yamtrack import MediaType, Source, Status
 
@@ -68,8 +68,7 @@ def main() -> int:
         note_data["link"]
         for x in ytapi.media(MediaType.Comic)
         if x.source == Source.Manual
-        and (not args.status or x.status in args.status)
-        and (note_data := parse_notes(x.notes)) is not None
+        and (note_data := comic_notes(ytapi, x, args.status)) is not None
     ]
 
     for url in urls:

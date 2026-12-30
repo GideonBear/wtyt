@@ -5,7 +5,7 @@ import json
 import requests
 
 from wtyt import config, rustypaste, yamtrack
-from wtyt.notes import parse_notes
+from wtyt.notes import comic_notes
 from wtyt.yamtrack import MediaType, Source, Status
 
 
@@ -23,8 +23,11 @@ def fetch_error(url: str) -> str | None:
 def main() -> int:
     urls = []
     feeds = set()
-    for x in ytapi.media(MediaType.Comic, status=Status.Completed):
-        if x.source != Source.Manual or (note_data := parse_notes(x.notes)) is None:
+    for x in ytapi.media(MediaType.Comic):
+        if (
+            x.source != Source.Manual
+            or (note_data := comic_notes(ytapi, x, (Status.Completed,))) is None
+        ):
             continue
         url = note_data["rss"]
         feeds.add(url)
