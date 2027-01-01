@@ -38,7 +38,7 @@ def parse_args() -> Args:
     status.add_argument(
         "-i",
         "--in-progress",
-        action="store_const",
+        action="append_const",
         dest="status",
         const=Status.InProgress,
     )
